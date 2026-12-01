@@ -54,13 +54,18 @@ Every answer includes:
 | Part | Tool |
 |---|---|
 | Language | Python 3.11+ |
-| LLM | Claude (via the Anthropic API) |
-| Embeddings | *(planned)* text-embedding model |
+| LLM (answers, SQL, routing, checks) | Ollama, running a local model such as `qwen2.5:7b` or `llama3.1:8b` |
+| Embeddings (meaning search) | Ollama, running `nomic-embed-text` |
+| Reranker (re-sorts search results) | `bge-reranker-base` via sentence-transformers |
 | Vector store | ChromaDB |
 | Keyword search | BM25 (`rank_bm25`) |
 | Database | SQLite for development, PostgreSQL for the full version |
+| Database access | SQLAlchemy |
+| SQL checks | sqlparse |
+| Structured output | Pydantic |
 | API | FastAPI |
 | Web UI | Streamlit *(planned)* |
+| Testing / exam | pytest plus a custom scoring script |
 | Packaging | Docker Compose *(planned)* |
 
 ## Repository layout
@@ -87,8 +92,9 @@ config.yaml         model, retrieval and safety settings
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Add your API key
-cp .env.example .env        # then set ANTHROPIC_API_KEY
+# 2. Install Ollama (https://ollama.com), then download the models
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
 
 # 3. Build the fake company database
 python -m src.accountant.seed
