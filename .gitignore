@@ -11,3 +11,6 @@ chroma_db/
 
 # generated search index
 data/index/
+
+# query logs
+data/logs/
