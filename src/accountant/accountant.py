@@ -33,12 +33,12 @@ def _log_blocked(question: str, sql: str, reason: str) -> None:
         f.write(json.dumps(entry) + "\n")
 
 
-def ask(question: str) -> AccountantResult:
+def ask(question: str, notes: str | None = None) -> AccountantResult:
     max_rows = load_config()["safety"]["max_rows"]
     feedback, error_text, sql, explanation = None, "", "", ""
     for _ in range(2):                                    # one retry if something goes wrong
         try:
-            answer = generate_sql(question, feedback)
+            answer = generate_sql(question, feedback, notes)
         except Exception as error:                        # reply cut off or not valid JSON
             error_text = f"The model's reply was not usable ({type(error).__name__})."
             feedback = "Your last reply was cut off or invalid. Reply with the JSON only and keep explanation to one sentence."

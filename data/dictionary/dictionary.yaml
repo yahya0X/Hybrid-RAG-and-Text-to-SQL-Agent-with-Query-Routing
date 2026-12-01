@@ -27,7 +27,7 @@ tables:
     columns:
       refund_id: "Text ID such as R-3611."
       issued_at: "Date the refund was paid (not the order date)."
-      reason: "One of damaged, late, wrong_item, other."
+      reason: "Why the customer asked for the refund: damaged, late (the delivery arrived late), wrong_item, other. Not related to the business term 'late refund'."
 
 business_terms:
   revenue: "Sum of orders.amount minus sum of refunds.amount."
