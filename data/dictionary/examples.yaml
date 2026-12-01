@@ -1,0 +1,29 @@
+- question: "How many orders were placed in October 2026?"
+  sql: |
+    SELECT COUNT(*) AS orders
+    FROM orders
+    WHERE ordered_at BETWEEN '2026-10-01' AND '2026-10-31';
+
+- question: "What is our total revenue for 2026?"
+  sql: |
+    SELECT ROUND(
+      (SELECT SUM(amount) FROM orders) - (SELECT COALESCE(SUM(amount), 0) FROM refunds), 2
+    ) AS revenue;
+
+- question: "Which product category gets refunded the most?"
+  sql: |
+    SELECT p.category, COUNT(*) AS refunds
+    FROM refunds r
+    JOIN orders o ON o.order_id = r.order_id
+    JOIN products p ON p.product_id = o.product_id
+    GROUP BY p.category
+    ORDER BY refunds DESC
+    LIMIT 1;
+
+- question: "How many refunds were issued more than 30 days after delivery in Q3?"
+  sql: |
+    SELECT COUNT(*) AS late_refunds
+    FROM refunds r
+    JOIN orders o ON o.order_id = r.order_id
+    WHERE r.issued_at BETWEEN '2026-07-01' AND '2026-09-30'
+      AND julianday(r.issued_at) - julianday(o.delivered_at) > 30;

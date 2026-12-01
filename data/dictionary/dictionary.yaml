@@ -1,0 +1,36 @@
+database: Brightcart orders (SQLite). Dates are stored as text, YYYY-MM-DD.
+
+tables:
+  customers:
+    description: "People who have bought from Brightcart."
+    columns:
+      customer_id: "Unique number for each customer."
+      country: "One of US, UK, Germany, France, Canada, Australia."
+      signup_date: "Date the customer created an account."
+
+  products:
+    description: "Items for sale."
+    columns:
+      category: "One of bags, clothing, footwear, accessories, camping."
+      price: "Price for one unit, in US dollars."
+
+  orders:
+    description: "One row per order. Each order is one product."
+    columns:
+      quantity: "How many units were bought."
+      amount: "Total paid for the order in US dollars, after any discounts."
+      ordered_at: "Date the order was placed."
+      delivered_at: "Date the order arrived. Policy deadlines count from this date."
+
+  refunds:
+    description: "Money returned to customers. Each refund belongs to one order."
+    columns:
+      refund_id: "Text ID such as R-3611."
+      issued_at: "Date the refund was paid (not the order date)."
+      reason: "One of damaged, late, wrong_item, other."
+
+business_terms:
+  revenue: "Sum of orders.amount minus sum of refunds.amount."
+  late refund: "A refund where issued_at is more than 30 days after the delivered_at date of its order."
+  Q3: "July 1 to September 30."
+  active customer: "A customer with at least one order in the last 90 days."
