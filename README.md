@@ -82,6 +82,8 @@ src/
   router/           question classification and orchestration
   verifier/         citation and SQL checks
   api/              FastAPI service
+ui/                 web interface (Streamlit)
+mockupdesign/       chat interface mockup (static HTML)
 evals/              evaluation runner and scorecard
 config.yaml         model, retrieval and safety settings
 ```
