@@ -56,7 +56,7 @@ Every answer includes:
 | Language | Python 3.11+ |
 | LLM (answers, SQL, routing, checks) | Ollama, running a local model such as `qwen2.5:7b` or `llama3.1:8b` |
 | Embeddings (meaning search) | Ollama, running `nomic-embed-text` |
-| Reranker (re-sorts search results) | `bge-reranker-base` via sentence-transformers |
+| Reranker (re-sorts search results) | The local Ollama model, used as a judge that scores each passage 0 to 10 |
 | Vector store | ChromaDB |
 | Keyword search | BM25 (`rank_bm25`) |
 | Database | SQLite for development, PostgreSQL for the full version |
@@ -116,11 +116,12 @@ All behavior is set in `config.yaml`, so you can change settings without changin
 retrieval:
   results_to_keep: 5
   meaning_vs_keywords: 0.7    # 70% meaning search, 30% keyword search
+  rerank_candidates: 10       # passages the model re-reads (0 turns reranking off)
 safety:
   max_rows: 1000
   block_writes: true
 confidence:
-  say_i_dont_know_below: 0.5
+  min_judge_score: 5          # best passage must score at least this (0 to 10) to answer
 ```
 
 ## Adding documents

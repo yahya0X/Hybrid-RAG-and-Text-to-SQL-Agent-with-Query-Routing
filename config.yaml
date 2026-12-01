@@ -9,8 +9,9 @@ database_url: sqlite:///data/database/company.db
 retrieval:
   results_to_keep: 5
   meaning_vs_keywords: 0.7    # 70% meaning search, 30% keyword search
+  rerank_candidates: 10       # passages the model re-reads (0 turns reranking off)
 safety:
   max_rows: 1000
   block_writes: true
 confidence:
-  say_i_dont_know_below: 0.5
+  min_judge_score: 5          # best passage must score at least this (0 to 10) to answer
