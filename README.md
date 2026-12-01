@@ -1,0 +1,156 @@
+# Hybrid RAG and Text-to-SQL Agent with Query Routing
+
+An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
+
+> **Status:** In progress. This README describes the target design. Sections marked *(planned)* are not built yet.
+
+## What it does
+
+| Question | Handled by |
+|---|---|
+| "What is our refund policy for damaged items?" | Document search (RAG) |
+| "How many refunds did we issue last October?" | Text-to-SQL against the database |
+| "Did we issue any refunds after the 30-day policy limit?" | Both: policy from documents, then a database query that applies it |
+
+Every answer includes:
+- **Sources:** numbered document passages, or the SQL query that was executed
+- **Citation check:** a second pass confirms each cited passage actually supports the claim
+- **Confidence score:** low-confidence answers say "I couldn't find this" instead of guessing
+
+## Architecture
+
+```
+            User question
+                  │
+          ┌───────▼────────┐
+          │     Router     │  decides: documents, database, or both
+          └───┬────────┬───┘
+              │        │
+   ┌──────────▼─┐   ┌──▼─────────────────┐
+   │ Librarian  │   │ Accountant         │
+   │ (hybrid    │   │ (text-to-SQL +     │
+   │  RAG)      │   │  read-only guard)  │
+   └──────┬─────┘   └──┬─────────────────┘
+          │            │
+   Dense + BM25      SQL query
+   search, RRF       + row limit
+   fusion, rerank    + read-only login
+          │            │
+          └─────┬──────┘
+                ▼
+     Answer + sources + confidence
+     (citation check, hallucination check)
+```
+
+### Components
+
+- **Librarian (document RAG):** ingests Markdown and PDF files, splits them into passages, and indexes each passage twice: by meaning (embeddings, ChromaDB) and by exact words (BM25). Results from both are merged with Reciprocal Rank Fusion and the top candidates are reranked.
+- **Accountant (text-to-SQL):** turns a question into SQL using a schema description and a data dictionary. Before any query runs, a guardrail blocks writes (`INSERT`, `UPDATE`, `DELETE`, `DROP`, and similar), enforces a row limit, and checks the query is valid. The database connection is also read-only, so the guardrail is not the only protection.
+- **Router:** classifies each question and calls the Librarian, the Accountant, or both. For combined questions, the Librarian's answer is passed to the Accountant.
+- **Verifier:** checks that citations support their claims, that SQL answers the question as asked (by translating the SQL back into a question), and that results look plausible.
+
+## Tech stack
+
+| Part | Tool |
+|---|---|
+| Language | Python 3.11+ |
+| LLM | Claude (via the Anthropic API) |
+| Embeddings | *(planned)* text-embedding model |
+| Vector store | ChromaDB |
+| Keyword search | BM25 (`rank_bm25`) |
+| Database | SQLite for development, PostgreSQL for the full version |
+| API | FastAPI |
+| Web UI | Streamlit *(planned)* |
+| Packaging | Docker Compose *(planned)* |
+
+## Repository layout
+
+```
+data/
+  docs/             company documents (Markdown)
+  database/         database file and schema setup
+  dictionary/       data dictionary (plain-English table and term definitions)
+  eval/             evaluation questions with expected answers
+src/
+  librarian/        document ingestion, indexing, retrieval
+  accountant/       SQL generation, guardrails, execution
+  router/           question classification and orchestration
+  verifier/         citation and SQL checks
+  api/              FastAPI service
+evals/              evaluation runner and scorecard
+config.yaml         model, retrieval and safety settings
+```
+
+## Setup *(planned)*
+
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Add your API key
+cp .env.example .env        # then set ANTHROPIC_API_KEY
+
+# 3. Build the fake company database
+python -m src.accountant.seed
+
+# 4. Index the company documents
+python -m src.librarian.ingest
+
+# 5. Start the API
+uvicorn src.api.main:app --reload
+```
+
+## Configuration
+
+All behavior is set in `config.yaml`, so you can change settings without changing code:
+
+```yaml
+retrieval:
+  results_to_keep: 5
+  meaning_vs_keywords: 0.7    # 70% meaning search, 30% keyword search
+safety:
+  max_rows: 1000
+  block_writes: true
+confidence:
+  say_i_dont_know_below: 0.5
+```
+
+## Adding documents
+
+1. Put the Markdown file in `data/docs/`. Use one topic per file, clear headings, and specific facts.
+2. Re-run `python -m src.librarian.ingest`.
+
+## Adding a database table
+
+1. Add the table to the schema in `data/database/`.
+2. Describe each table and column in `data/dictionary/`. The Accountant relies on this file. Without it, terms like "revenue" get guessed.
+3. Add a few example question-and-SQL pairs for the new table.
+
+## Evaluation
+
+The project includes a 60-question exam: 20 document questions, 20 database questions, and 20 questions that need both. It also includes questions with no answer in the data and unsafe requests (for example, "delete all orders"), which the system must refuse.
+
+```bash
+python -m evals.run
+```
+
+Results are reported as:
+
+- Document answer accuracy and citation accuracy
+- Database execution accuracy
+- Routing accuracy
+- Unsafe queries blocked
+- "I don't know" correctness on unanswerable questions
+
+*Scores will be added here once the evaluation has been run.*
+
+## Design decisions
+
+- **Two search methods instead of one.** Meaning-based search finds "money back" when the document says "refund". Keyword search finds exact codes like "error E-402", which meaning-based search often misses.
+- **Two layers of database protection.** The SQL guardrail blocks unsafe queries, and the read-only database login blocks any write that gets past it.
+- **Refusing over guessing.** When retrieval confidence is low, the system returns what it searched and where else to look, instead of a made-up answer.
+- **Configuration in files.** Models, thresholds and safety limits live in `config.yaml` and the data dictionary, so the system can be pointed at a different company's documents and database without code changes.
+
+## License
+
+*(choose a license)*
