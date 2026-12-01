@@ -24,10 +24,13 @@ class SQLAnswer(BaseModel):
     clarification: str
 
 
-def generate_sql(question: str, feedback: str | None = None, notes: str | None = None) -> SQLAnswer:
+def generate_sql(question: str, feedback: str | None = None, notes: str | None = None,
+                 hint: str | None = None) -> SQLAnswer:
     user = f"Question: {question}"
     if notes:
         user += f"\n\nCompany rules from the documents (apply them in the query):\n{notes}"
+    if hint:
+        user += f"\n\n{hint}"
     if feedback:
         user += f"\n\nYour previous attempt failed. Fix it.\n{feedback}"
     response = ollama.chat(

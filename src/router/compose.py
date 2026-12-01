@@ -6,15 +6,23 @@ from src.librarian.search import Hit
 
 MAX_ROWS_SHOWN = 20   # rows the writer sees; the full result still goes to the user
 
-SYSTEM = """You answer questions for Brightcart staff using only the material provided.
+BASE = """You answer questions for Brightcart staff using only the material provided.
 
 Rules:
-- Use only facts from the passages and the query result. Never add outside knowledge.
-- After each fact taken from a passage, cite it as [1], [2] using the passage numbers.
-  Only use numbers of passages that were given. If no passages were given, use no numbers.
-- Facts from the query result get no number. Say "according to the database" instead.
+- Never add outside knowledge.
 - If the material does not answer the question, say so plainly.
 - Answer in at most four sentences."""
+
+PASSAGE_RULE = "- After each fact taken from a passage, cite it as [1], [2] using the passage numbers given."
+NO_PASSAGE_RULE = "- No passages were given, so write no [numbers]."
+RESULT_RULE = "- Facts from the query result get no number. Say \"according to the database\" instead."
+NO_RESULT_RULE = "- There is no database result, so never mention the database."
+
+
+def _system(has_passages: bool, has_result: bool) -> str:
+    rules = [PASSAGE_RULE if has_passages else NO_PASSAGE_RULE,
+             RESULT_RULE if has_result else NO_RESULT_RULE]
+    return BASE + "\n" + "\n".join(rules)
 
 
 def _passages_text(passages: list[Hit]) -> str:
@@ -42,7 +50,7 @@ def write_answer(question: str, passages: list[Hit], result: AccountantResult | 
         model=load_config()["llm"]["model"],
         options={"temperature": 0, "num_predict": 400},
         messages=[
-            {"role": "system", "content": SYSTEM},
+            {"role": "system", "content": _system(bool(passages), result is not None)},
             {"role": "user", "content": "\n\n".join(parts)},
         ],
     )
