@@ -1,0 +1,16 @@
+llm:
+  provider: ollama
+  model: qwen2.5:7b
+  base_url: http://localhost:11434
+embeddings:
+  model: nomic-embed-text
+docs_folder: data/docs
+database_url: sqlite:///data/database/company.db
+retrieval:
+  results_to_keep: 5
+  meaning_vs_keywords: 0.7    # 70% meaning search, 30% keyword search
+safety:
+  max_rows: 1000
+  block_writes: true
+confidence:
+  say_i_dont_know_below: 0.5
