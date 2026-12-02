@@ -4,12 +4,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from src.accountant.context import column_hint
 from src.accountant.execute import run_query
 from src.accountant.generate import generate_sql
 from src.accountant.guardrails import check_sql
 from src.config import load_config
 
 LOG_PATH = Path("data/logs/blocked_queries.jsonl")
+MAX_ATTEMPTS = 3   # the first try plus two repairs
 
 
 @dataclass
@@ -36,7 +38,7 @@ def _log_blocked(question: str, sql: str, reason: str) -> None:
 def ask(question: str, notes: str | None = None) -> AccountantResult:
     max_rows = load_config()["safety"]["max_rows"]
     feedback, error_text, sql, explanation = None, "", "", ""
-    for _ in range(2):                                    # one retry if something goes wrong
+    for _ in range(MAX_ATTEMPTS):                         # retry with the error explained
         try:
             answer = generate_sql(question, feedback, notes)
         except Exception as error:                        # reply cut off or not valid JSON
@@ -46,8 +48,13 @@ def ask(question: str, notes: str | None = None) -> AccountantResult:
         sql, explanation = answer.sql, answer.explanation
 
         if not sql.strip():
+            # a clarification of a few words is a fragment; the explanation then says more
+            if len(answer.clarification.strip()) >= 15:
+                message = answer.clarification
+            else:
+                message = answer.explanation or answer.clarification
             return AccountantResult(question, "needs_clarification",
-                                    message=answer.clarification or "I could not write a query for this.")
+                                    message=message.strip() or "I could not write a query for this.")
 
         guard = check_sql(sql)
         if not guard.ok:
@@ -58,7 +65,7 @@ def ask(question: str, notes: str | None = None) -> AccountantResult:
             result = run_query(sql, max_rows)
         except Exception as error:                        # bad column name, timeout, ...
             error_text = str(error)
-            feedback = f"Previous SQL:\n{sql}\nError: {error_text}"
+            feedback = f"Previous SQL:\n{sql}\nError: {error_text}\n{column_hint(error_text)}".strip()
             continue
         return AccountantResult(question, "ok", sql, explanation, "",
                                 result.columns, result.rows, result.truncated, result.elapsed_ms)

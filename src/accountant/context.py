@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -8,6 +9,26 @@ DB_PATH = Path("data/database/company.db")
 DICTIONARY_PATH = Path("data/dictionary/dictionary.yaml")
 EXAMPLES_PATH = Path("data/dictionary/examples.yaml")
 MAX_SAMPLE_VALUES = 8   # list a column's values only if it has this few distinct ones
+NO_SUCH_COLUMN = re.compile(r"no such column: (?:\w+\.)?(\w+)")
+
+
+def column_hint(error: str) -> str:
+    """Turn "no such column: country" into which table holds that column and how the tables join."""
+    match = NO_SUCH_COLUMN.search(error)
+    if not match:
+        return ""
+    column = match.group(1)
+    con = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
+    try:
+        tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+        homes = [t for t in tables if any(c[1] == column for c in con.execute(f"PRAGMA table_info({t})"))]
+        joins = [f"{t}.{fk[3]} = {fk[2]}.{fk[4]}" for t in tables for fk in con.execute(f"PRAGMA foreign_key_list({t})")]
+    finally:
+        con.close()
+    if not homes:
+        return f"Column {column} does not exist in any table. Use only the listed columns."
+    return (f"Column {column} belongs to table {' and '.join(homes)}, which your query did not use correctly. "
+            f"JOIN that table and write it as {homes[0]}.{column}. Join keys: {'; '.join(joins)}.")
 
 
 def _schema_text(con: sqlite3.Connection, dictionary: dict) -> str:

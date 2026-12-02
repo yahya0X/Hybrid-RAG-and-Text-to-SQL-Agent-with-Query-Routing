@@ -1,5 +1,5 @@
 import ollama
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.accountant.context import build_context
 from src.config import load_config
@@ -18,10 +18,11 @@ Rules:
 
 
 class SQLAnswer(BaseModel):
-    sql: str
-    explanation: str
-    tables: list[str]
-    clarification: str
+    # The limits go into the JSON schema Ollama enforces while writing, so a field cannot run away.
+    sql: str = Field(max_length=1500)
+    explanation: str = Field(max_length=200)
+    tables: list[str] = Field(max_length=6)
+    clarification: str = Field(max_length=300)
 
 
 def generate_sql(question: str, feedback: str | None = None, notes: str | None = None,
