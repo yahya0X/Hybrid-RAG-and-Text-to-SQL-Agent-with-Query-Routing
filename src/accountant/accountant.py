@@ -9,6 +9,7 @@ from src.accountant.execute import run_query
 from src.accountant.generate import generate_sql
 from src.accountant.guardrails import check_sql
 from src.config import load_config
+from src.progress import report
 
 LOG_PATH = Path("data/logs/blocked_queries.jsonl")
 MAX_ATTEMPTS = 3   # the first try plus two repairs
@@ -36,6 +37,7 @@ def _log_blocked(question: str, sql: str, reason: str) -> None:
 
 
 def ask(question: str, notes: str | None = None) -> AccountantResult:
+    report("querying_database")
     max_rows = load_config()["safety"]["max_rows"]
     feedback, error_text, sql, explanation = None, "", "", ""
     for _ in range(MAX_ATTEMPTS):                         # retry with the error explained

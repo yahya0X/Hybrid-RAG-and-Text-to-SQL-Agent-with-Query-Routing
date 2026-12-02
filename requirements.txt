@@ -11,3 +11,4 @@ streamlit
 pyyaml
 faker
 pytest
+httpx

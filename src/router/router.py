@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from src.accountant.accountant import AccountantResult, ask
 from src.config import load_config
+from src.progress import report
 from src.librarian.search import Hit, Librarian
 from src.router.classify import Route, classify, is_change_request
 from src.router.compose import write_answer
@@ -35,6 +36,7 @@ def _librarian() -> Librarian:
 
 def _find_passages(query: str) -> list[Hit]:
     """Search the documents and keep only passages the judge says answer the question."""
+    report("searching_documents")
     min_score = load_config()["confidence"]["min_judge_score"]
     return [h for h in _librarian().search(query) if (h.judge_score or 0) >= min_score]
 
@@ -82,6 +84,7 @@ def answer(question: str) -> RouterResult:
     if is_change_request(question):
         return RouterResult(question, "change", "The request asks to change data.", "refused", READ_ONLY)
 
+    report("routing")
     route = _route(question)
 
     if route.route == "none":

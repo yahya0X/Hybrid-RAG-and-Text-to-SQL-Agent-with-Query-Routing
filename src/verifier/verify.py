@@ -2,6 +2,7 @@ import sys
 from dataclasses import dataclass, field
 
 from src.config import load_config
+from src.progress import report
 from src.router.router import RouterResult, answer
 from src.verifier.citations import ClaimCheck, check_citations, citation_score, has_citations
 from src.verifier.sql_checks import BackTranslation, SecondOpinion, back_translate, sanity_issues, second_opinion
@@ -46,6 +47,7 @@ def _database_score(bt: BackTranslation, second: SecondOpinion, sanity: list[str
 def verify(r: RouterResult) -> Verification:
     if r.status != "answered":
         return Verification(None, "n/a")   # refusals and "not found" make no claims to check
+    report("verifying")
 
     breakdown: dict[str, float] = {}
     parts: list[float] = []

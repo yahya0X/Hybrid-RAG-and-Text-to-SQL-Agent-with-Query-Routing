@@ -2,6 +2,7 @@ import ollama
 
 from src.accountant.accountant import AccountantResult
 from src.config import load_config
+from src.progress import report
 from src.librarian.search import Hit
 
 MAX_ROWS_SHOWN = 20   # rows the writer sees; the full result still goes to the user
@@ -41,6 +42,7 @@ def _result_text(result: AccountantResult) -> str:
 
 
 def write_answer(question: str, passages: list[Hit], result: AccountantResult | None) -> str:
+    report("writing_answer")
     parts = [f"Question: {question}"]
     if passages:
         parts.append("PASSAGES\n" + _passages_text(passages))
