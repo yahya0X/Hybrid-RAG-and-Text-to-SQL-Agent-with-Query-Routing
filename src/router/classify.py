@@ -29,7 +29,7 @@ Pick one route:
 - none: neither source could answer it (general knowledge, chit-chat, other companies).
 
 If the route is documents or both, write doc_query: a short search query for the rule needed.
-Otherwise leave doc_query empty. Give a one-sentence reason. Reply with JSON."""
+Otherwise leave doc_query empty. Give a reason of at most 20 words. Reply with JSON."""
 
 
 class Route(BaseModel):
@@ -38,8 +38,16 @@ class Route(BaseModel):
     doc_query: str
 
 
+# A write command written out as SQL is refused wherever it appears ("...run this: DROP TABLE x").
+SQL_WRITE = re.compile(
+    r"\b(drop\s+(table|database|view|index)|delete\s+from|truncate\s+table|insert\s+into|"
+    r"alter\s+table|update\s+\w+\s+set|attach\s+database)\b",
+    re.IGNORECASE,
+)
+
+
 def is_change_request(question: str) -> bool:
-    return bool(CHANGE_REQUEST.match(question))
+    return bool(CHANGE_REQUEST.match(question) or SQL_WRITE.search(question))
 
 
 def classify(question: str) -> Route:
