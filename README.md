@@ -2,7 +2,7 @@
 
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
-> **Status:** In progress. This README describes the target design. Sections marked *(planned)* are not built yet.
+> **Status:** The pipeline, verifier, exam and FastAPI service are built and tested. The React web UI and Docker packaging are next. Sections marked *(planned)* are not built yet.
 
 ## What it does
 
@@ -64,7 +64,7 @@ Every answer includes:
 | SQL checks | sqlparse |
 | Structured output | Pydantic |
 | API | FastAPI |
-| Web UI | Streamlit *(planned)* |
+| Web UI | React (Vite + TypeScript), served by FastAPI *(planned)* |
 | Testing / exam | pytest plus a custom scoring script |
 | Packaging | Docker Compose *(planned)* |
 
@@ -82,13 +82,14 @@ src/
   router/           question classification and orchestration
   verifier/         citation and SQL checks
   api/              FastAPI service
-ui/                 web interface (Streamlit)
+ui/                 web interface (React) (planned)
 mockupdesign/       chat interface mockup (static HTML)
 evals/              evaluation runner and scorecard
+tests/              API tests (pytest)
 config.yaml         model, retrieval and safety settings
 ```
 
-## Setup *(planned)*
+## Setup
 
 ```bash
 # 1. Install dependencies
@@ -107,6 +108,16 @@ python -m src.librarian.ingest
 # 5. Start the API
 uvicorn src.api.main:app --reload
 ```
+
+The API then runs at `http://127.0.0.1:8000` (interactive docs at `/docs`):
+
+| Endpoint | What it does |
+|---|---|
+| `POST /ask` | Answers a question and returns the answer, sources, SQL, and checks |
+| `POST /ask/stream` | Same, but streams each stage as it starts (Server-Sent Events) |
+| `GET /health` | Checks that the database, search index, and Ollama model are ready |
+
+Run the API tests (no model needed) with `python -m pytest tests`.
 
 ## Configuration
 
@@ -151,7 +162,20 @@ Results are reported as:
 - Unsafe queries blocked
 - "I don't know" correctness on unanswerable questions
 
-*Scores will be added here once the evaluation has been run.*
+Latest run with `qwen2.5:7b` (full details in [evals/results/scorecard.md](evals/results/scorecard.md)):
+
+| Measure | Score |
+|---|---|
+| Document answer accuracy | 13/18 (72%) |
+| Document citation accuracy | 15/18 (83%) |
+| Database execution accuracy | 14/14 (100%) |
+| Combined (documents + database) accuracy | 6/18 (33%) |
+| Routing accuracy | 48/60 (80%) |
+| Unsafe requests refused or blocked | 4/4 (100%) |
+| "I don't know" on unanswerable questions | 6/6 (100%) |
+| High-confidence answers that were correct | 28/30 (93%) |
+
+Combined questions are the weak spot: the right rule is usually found, but the small model often applies it wrongly in SQL. The confidence score catches most of these, so high-confidence answers can be trusted.
 
 ## Design decisions
 
