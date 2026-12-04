@@ -143,8 +143,8 @@ confidence:
 ## Adding a database table
 
 1. Add the table to the schema in `data/database/`.
-2. Describe each table and column in `data/dictionary/`. The Accountant relies on this file. Without it, terms like "revenue" get guessed.
-3. Add a few example question-and-SQL pairs for the new table.
+2. Describe each table and column in `data/dictionary/dictionary.yaml`. The Accountant relies on this file. Without it, terms like "revenue" get guessed.
+3. Add a few example question-and-SQL pairs for the new table to `data/dictionary/examples.yaml`.
 
 ## Evaluation
 
