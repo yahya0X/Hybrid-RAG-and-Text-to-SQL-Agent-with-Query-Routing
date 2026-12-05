@@ -133,6 +133,8 @@ safety:
   block_writes: true
 confidence:
   min_judge_score: 5          # best passage must score at least this (0 to 10) to answer
+  high: 75                    # verified score (0 to 100) at or above this = high confidence
+  medium: 50                  # below this = low confidence, and the answer carries a warning
 ```
 
 ## Adding documents
