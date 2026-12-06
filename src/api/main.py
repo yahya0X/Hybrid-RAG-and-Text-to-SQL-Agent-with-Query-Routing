@@ -78,6 +78,7 @@ class Checks(BaseModel):
     second_query: str | None    # agree, disagree or failed
     second_query_reason: str | None
     sanity: list[str]
+    missing_from_answer: list[str]  # values in the query result that the answer left out
 
 
 class AskResponse(BaseModel):
@@ -109,7 +110,7 @@ def _to_response(r: RouterResult, v: Verification | None, seconds: float) -> Ask
             claims=[ClaimCheck(claim=c.claim, cited=c.cited, verdict=c.verdict, reason=c.reason) for c in v.claims],
             sql_read_back=bt.described_as if bt else None, sql_read_back_verdict=bt.verdict if bt else None,
             second_query=second.verdict if second else None, second_query_reason=second.reason if second else None,
-            sanity=v.sanity,
+            sanity=v.sanity, missing_from_answer=v.missing_from_answer,
         )
     return AskResponse(question=r.question, route=r.route, reason=r.reason, status=r.status, answer=r.answer,
                        sources=sources, sql=sql, verification=checks, seconds=round(seconds, 1))

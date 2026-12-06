@@ -5,6 +5,7 @@ from src.config import load_config
 from src.progress import report
 from src.router.router import RouterResult, answer
 from src.verifier.citations import ClaimCheck, check_citations, citation_score, has_citations
+from src.verifier.rows_check import check_rows
 from src.verifier.sql_checks import BackTranslation, SecondOpinion, back_translate, sanity_issues, second_opinion
 
 MATCH_POINTS = {"match": 1.0, "partial": 0.5, "mismatch": 0.0, "failed": 0.5}
@@ -24,6 +25,7 @@ class Verification:
     back_translation: BackTranslation | None = None
     second: SecondOpinion | None = None
     sanity: list[str] = field(default_factory=list)
+    missing_from_answer: list[str] = field(default_factory=list)   # query values the answer left out
 
 
 def _document_score(r: RouterResult, claims: list[ClaimCheck], breakdown: dict) -> float:
@@ -51,7 +53,7 @@ def verify(r: RouterResult) -> Verification:
 
     breakdown: dict[str, float] = {}
     parts: list[float] = []
-    claims, bt, second, sanity = [], None, None, []
+    claims, bt, second, sanity, rows = [], None, None, [], None
 
     has_database = r.sql_result is not None
     if r.passages:
@@ -69,13 +71,23 @@ def verify(r: RouterResult) -> Verification:
         second = second_opinion(r.question, r.sql_result, notes)
         sanity = sanity_issues(r.sql_result)
         parts.append(_database_score(bt, second, sanity, breakdown))
+        s = r.sql_result
+        rows = check_rows(r.answer, s.rows, s.truncated)
+        if rows.coverage is not None:
+            breakdown["answer_matches_rows"] = round(rows.coverage, 2)
 
     score = round(100 * sum(parts) / len(parts))
     cfg = load_config()["confidence"]
     if second and second.verdict == "disagree":
         score = min(score, cfg["medium"] - 1)   # two queries, two answers: the number itself is in doubt
+    if rows and rows.missing:
+        # the answer left part of the result out: never "high". Left all of it out: "low".
+        ceiling = cfg["medium"] - 1 if rows.coverage == 0 else cfg["high"] - 1
+        score = min(score, ceiling)
     level = "high" if score >= cfg["high"] else "medium" if score >= cfg["medium"] else "low"
-    return Verification(score, level, LOW_WARNING if level == "low" else "", breakdown, claims, bt, second, sanity)
+    missing = rows.missing if rows else []
+    return Verification(score, level, LOW_WARNING if level == "low" else "", breakdown, claims, bt, second, sanity,
+                        missing)
 
 
 def _show(r: RouterResult, v: Verification) -> None:
@@ -99,6 +111,8 @@ def _show(r: RouterResult, v: Verification) -> None:
         print(f"  Second query: {v.second.verdict}. {v.second.reason}")
     for issue in v.sanity:
         print(f"  Sanity: {issue}")
+    if v.missing_from_answer:
+        print(f"  In the query result but not in the answer: {', '.join(v.missing_from_answer)}")
 
 
 if __name__ == "__main__":

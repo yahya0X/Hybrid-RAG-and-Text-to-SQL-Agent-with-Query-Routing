@@ -55,6 +55,7 @@ def test_ask_returns_answer_sources_sql_and_checks(client):
     assert body["sql"]["rows"] == [["R-3517"], ["R-3402"]] and body["sql"]["row_count"] == 2
     assert body["verification"]["level"] == "high" and body["verification"]["second_query"] == "agree"
     assert body["verification"]["claims"][0]["verdict"] == "supported"
+    assert body["verification"]["missing_from_answer"] == []
 
 
 def test_verification_can_be_skipped(client):
