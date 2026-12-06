@@ -44,7 +44,7 @@ Every answer includes:
 
 ### Components
 
-- **Librarian (document RAG):** ingests Markdown and PDF files, splits them into passages, and indexes each passage twice: by meaning (embeddings, ChromaDB) and by exact words (BM25). Results from both are merged with Reciprocal Rank Fusion and the top candidates are reranked.
+- **Librarian (document RAG):** ingests Markdown files (PDF support is *planned*), splits them into passages, and indexes each passage twice: by meaning (embeddings, ChromaDB) and by exact words (BM25). Results from both are merged with Reciprocal Rank Fusion and the top candidates are reranked.
 - **Accountant (text-to-SQL):** turns a question into SQL using a schema description and a data dictionary. Before any query runs, a guardrail blocks writes (`INSERT`, `UPDATE`, `DELETE`, `DROP`, and similar), enforces a row limit, and checks the query is valid. The database connection is also read-only, so the guardrail is not the only protection.
 - **Router:** classifies each question and calls the Librarian, the Accountant, or both. For combined questions, the Librarian's answer is passed to the Accountant.
 - **Verifier:** checks that citations support their claims, that SQL answers the question as asked (by translating the SQL back into a question), and that results look plausible.
