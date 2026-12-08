@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import src.api.main as api
@@ -120,3 +121,34 @@ def test_progress_does_nothing_without_a_listener():
         report("routing")
     report("verifying")  # after the block: not heard
     assert heard == ["routing"]
+
+
+def _app_with_ui(dist):
+    """A small app with one route plus the UI, so the tests can use a made-up build folder."""
+    app = FastAPI()
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    api.add_ui(app, dist)
+    return TestClient(app)
+
+
+def test_built_ui_is_served_with_cache_rules(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text('<div id="root"></div>')
+    (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)")
+    client = _app_with_ui(tmp_path)
+
+    page = client.get("/")
+    assert page.status_code == 200 and 'id="root"' in page.text
+    assert page.headers["cache-control"] == "no-cache"
+    assert "immutable" in client.get("/assets/index-abc123.js").headers["cache-control"]
+    assert client.get("/health").json() == {"status": "ok"}   # API routes still come first
+
+
+def test_missing_ui_says_how_to_build_it(tmp_path):
+    page = _app_with_ui(tmp_path).get("/")
+    assert page.status_code == 503
+    assert "python -m src.serve" in page.text

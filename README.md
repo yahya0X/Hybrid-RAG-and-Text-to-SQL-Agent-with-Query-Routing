@@ -2,7 +2,7 @@
 
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
-> **Status:** The pipeline, verifier, exam and FastAPI service are built and tested. The React web UI is in progress (question box and live progress work), and Docker packaging is next. Sections marked *(planned)* are not built yet.
+> **Status:** The pipeline, verifier, exam, FastAPI service and React web UI are built and tested. Docker packaging is next. Sections marked *(planned)* are not built yet.
 
 ## What it does
 
@@ -64,7 +64,7 @@ Every answer includes:
 | SQL checks | sqlparse |
 | Structured output | Pydantic |
 | API | FastAPI |
-| Web UI | React (Vite + TypeScript), served by FastAPI *(in progress)* |
+| Web UI | React (Vite + TypeScript), served by FastAPI |
 | Testing / exam | pytest plus a custom scoring script |
 | Packaging | Docker Compose *(planned)* |
 
@@ -82,10 +82,11 @@ src/
   router/           question classification and orchestration
   verifier/         citation and SQL checks
   api/              FastAPI service
+  serve.py          one command that builds the web UI and starts the app
 ui/                 web interface (React + TypeScript, built with Vite)
 mockupdesign/       chat interface mockup (static HTML)
 evals/              evaluation runner and scorecard
-tests/              API tests (pytest)
+tests/              API, launcher and Verifier tests (pytest)
 config.yaml         model, retrieval and safety settings
 ```
 
@@ -105,11 +106,13 @@ python -m src.accountant.seed
 # 4. Index the company documents
 python -m src.librarian.ingest
 
-# 5. Start the API
-uvicorn src.api.main:app --reload
+# 5. Start the app (web UI and API together)
+python -m src.serve
 ```
 
-The API then runs at `http://127.0.0.1:8000` (interactive docs at `/docs`):
+Open `http://127.0.0.1:8000` for the web UI. The first run builds the UI, which needs [Node.js](https://nodejs.org); later runs rebuild it only when its files change. Add `--open` to open the browser, or `--port 8001` to use another port. To run the API on its own, use `uvicorn src.api.main:app --reload`.
+
+The API runs at the same address (interactive docs at `/docs`):
 
 | Endpoint | What it does |
 |---|---|
@@ -117,9 +120,9 @@ The API then runs at `http://127.0.0.1:8000` (interactive docs at `/docs`):
 | `POST /ask/stream` | Same, but streams each stage as it starts (Server-Sent Events) |
 | `GET /health` | Checks that the database, search index, and Ollama model are ready |
 
-Run the API tests (no model needed) with `python -m pytest tests`.
+Run the tests (no model needed) with `python -m pytest tests`.
 
-To work on the web UI (needs Node.js), keep the API running and in a second terminal:
+To work on the web UI with instant reloads, keep the app running and in a second terminal:
 
 ```bash
 cd ui
@@ -127,7 +130,7 @@ npm install
 npm run dev      # opens on http://localhost:5173 and forwards /ask and /health to the API
 ```
 
-`npm run build` writes the finished UI to `ui/dist`, which the API then serves at `http://127.0.0.1:8000`.
+`python -m src.serve` then picks up your UI changes the next time it starts.
 
 ## Configuration
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import ollama
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -176,7 +176,40 @@ def health() -> JSONResponse:
                         status_code=200 if ok else 503)
 
 
-# The built React app is served from the same address, so one server runs everything.
-# Mounted last, so /ask and /health are matched first.
-if UI_DIST.exists():
-    app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
+# ------------------------------------------------------------------ the web UI
+class UiFiles(StaticFiles):
+    """Serves the built React app, with cache rules that suit a Vite build."""
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        if scope["path"].startswith("/assets/"):
+            # Vite puts a content hash in these names (index-CY0E5ge0.js): a new build gives new names,
+            # so the browser may keep these for a year.
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            # index.html keeps its name, so the browser must ask again each visit, or it may load an old build.
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+UI_NOT_BUILT = """<!doctype html>
+<title>Brightcart assistant</title>
+<p>The web UI has not been built yet. Start the app with <code>python -m src.serve</code>, which builds it,
+or run <code>npm run build</code> in the <code>ui</code> folder and restart the API.</p>
+<p>The API itself is running: see <a href="/docs">/docs</a>.</p>
+"""
+
+
+def ui_not_built() -> HTMLResponse:
+    return HTMLResponse(UI_NOT_BUILT, status_code=503)
+
+
+def add_ui(target: FastAPI, dist: Path) -> None:
+    """Serves the built UI at /, or a page saying how to build it. Called last, so /ask and /health match first."""
+    if (dist / "index.html").exists():
+        target.mount("/", UiFiles(directory=dist, html=True), name="ui")
+    else:
+        target.add_api_route("/", ui_not_built, include_in_schema=False)
+
+
+add_ui(app, UI_DIST)

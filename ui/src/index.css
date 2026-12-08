@@ -106,8 +106,11 @@ button:disabled { cursor: default; }
 
 .head-status {
   display: flex;
+  flex-wrap: wrap;            /* on a narrow chat column the two statuses stack */
+  justify-content: flex-end;
   align-items: center;
-  gap: 16px;
+  gap: 2px 16px;
+  min-width: 0;               /* lets this shrink, so the New question button is never pushed out */
   margin-left: auto;
   font-size: 12.5px;
   color: var(--slate);
