@@ -1,7 +1,5 @@
-import ollama
-
 from src.accountant.accountant import AccountantResult
-from src.config import load_config
+from src.llm import chat
 from src.progress import report
 from src.librarian.search import Hit
 
@@ -48,8 +46,7 @@ def write_answer(question: str, passages: list[Hit], result: AccountantResult | 
         parts.append("PASSAGES\n" + _passages_text(passages))
     if result is not None:
         parts.append("QUERY RESULT\n" + _result_text(result))
-    response = ollama.chat(
-        model=load_config()["llm"]["model"],
+    response = chat(
         options={"temperature": 0, "num_predict": 400},
         messages=[
             {"role": "system", "content": _system(bool(passages), result is not None)},

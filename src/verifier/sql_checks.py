@@ -2,7 +2,6 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-import ollama
 from pydantic import BaseModel
 
 from src.accountant.accountant import AccountantResult
@@ -10,6 +9,7 @@ from src.accountant.execute import run_query
 from src.accountant.generate import generate_sql
 from src.accountant.guardrails import check_sql
 from src.config import load_config
+from src.llm import chat
 
 DESCRIBE = """You explain SQL queries to business people. Write the one business question this
 query answers, in one plain-English sentence. Include every filter, date range, condition and
@@ -53,8 +53,7 @@ class SecondOpinion:
 
 
 def _chat(system: str, user: str, schema: type[BaseModel]) -> BaseModel:
-    response = ollama.chat(
-        model=load_config()["llm"]["model"],
+    response = chat(
         format=schema.model_json_schema(),
         options={"temperature": 0, "num_predict": 250},
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],

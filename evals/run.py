@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from src.accountant.execute import DB_PATH, run_query
+from src.config import load_config
 from src.router.router import answer
 from src.verifier.verify import verify
 
@@ -133,7 +134,8 @@ def scorecard(rows: list[dict], db_unchanged: bool, minutes: float) -> str:
     lines = [
         f"# Exam scorecard",
         "",
-        f"Run on {datetime.now():%Y-%m-%d %H:%M}, {len(rows)} questions, {minutes:.1f} minutes.",
+        f"Run on {datetime.now():%Y-%m-%d %H:%M} with `{load_config()['llm']['model']}`, {len(rows)} questions, "
+        f"{minutes:.1f} minutes.",
         "",
         "| Measure | Score |",
         "|---|---|",

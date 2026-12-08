@@ -1,6 +1,7 @@
 import json
 
-import ollama
+from src.llm import chat
+
 
 SYSTEM = (
     "You check search results. A passage is useful if a person could answer the question "
@@ -18,7 +19,7 @@ SCHEMA = {
 
 def judge(query: str, section: str, text: str, model: str) -> int:
     """Ask the local model how well one passage answers the question (0 to 10)."""
-    response = ollama.chat(
+    response = chat(
         model=model,
         format=SCHEMA,
         options={"temperature": 0},   # same input, same score

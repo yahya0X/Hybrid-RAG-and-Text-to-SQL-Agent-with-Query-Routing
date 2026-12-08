@@ -1,8 +1,7 @@
-import ollama
 from pydantic import BaseModel, Field
 
 from src.accountant.context import build_context
-from src.config import load_config
+from src.llm import chat
 
 SYSTEM = """You write SQLite queries that answer business questions.
 
@@ -34,8 +33,7 @@ def generate_sql(question: str, feedback: str | None = None, notes: str | None =
         user += f"\n\n{hint}"
     if feedback:
         user += f"\n\nYour previous attempt failed. Fix it.\n{feedback}"
-    response = ollama.chat(
-        model=load_config()["llm"]["model"],
+    response = chat(
         format=SQLAnswer.model_json_schema(),
         options={"temperature": 0, "num_predict": 600},   # cap the length: a stuck model must not run forever
         messages=[

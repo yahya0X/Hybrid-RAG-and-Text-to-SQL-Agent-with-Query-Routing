@@ -2,11 +2,10 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-import ollama
 from pydantic import BaseModel
 
-from src.config import load_config
 from src.librarian.search import Hit
+from src.llm import chat
 
 CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")      # [1]  [2, 3]
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?!\[)")        # split after . ! ? unless a citation follows
@@ -40,8 +39,7 @@ def split_claims(answer: str) -> list[str]:
 
 
 def _judge(claim: str, source: str) -> Verdict:
-    response = ollama.chat(
-        model=load_config()["llm"]["model"],
+    response = chat(
         format=Verdict.model_json_schema(),
         options={"temperature": 0, "num_predict": 200},
         messages=[

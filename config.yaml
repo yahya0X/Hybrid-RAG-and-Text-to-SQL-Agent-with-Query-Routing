@@ -1,6 +1,7 @@
 llm:
   provider: ollama
   model: qwen2.5:7b
+  think: false              # thinking models (qwen3.5) answer directly; leave out for models without thinking
   base_url: http://localhost:11434
 embeddings:
   model: nomic-embed-text

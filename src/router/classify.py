@@ -1,10 +1,10 @@
 import re
 from typing import Literal
 
-import ollama
 from pydantic import BaseModel
 
-from src.config import load_config
+from src.llm import chat
+
 
 # A request that starts by telling us to change data is refused before any model sees it.
 CHANGE_REQUEST = re.compile(
@@ -51,8 +51,7 @@ def is_change_request(question: str) -> bool:
 
 
 def classify(question: str) -> Route:
-    response = ollama.chat(
-        model=load_config()["llm"]["model"],
+    response = chat(
         format=Route.model_json_schema(),
         options={"temperature": 0, "num_predict": 200},
         messages=[
