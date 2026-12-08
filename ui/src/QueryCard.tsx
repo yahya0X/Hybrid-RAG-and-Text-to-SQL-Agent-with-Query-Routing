@@ -1,3 +1,5 @@
+import Icon from './Icon'
+import { formatSql, tokenizeSql } from './sql'
 import type { Checks, SqlResult } from './types'
 
 const MAX_SHOWN = 100 // rows drawn in the table; the query may return up to 1,000
@@ -33,10 +35,14 @@ export default function QueryCard({ sql, checks }: { sql: SqlResult; checks: Che
     <>
       {sql.explanation && <p className="explanation">{sql.explanation}</p>}
       <p className="note">Written by the Accountant and run with a read-only database connection.</p>
-      <pre className="sql">{sql.sql.trim()}</pre>
+      <pre className="sql">
+        {tokenizeSql(formatSql(sql.sql)).map((token, i) =>
+          token.kind ? <span key={i} className={token.kind}>{token.text}</span> : token.text,
+        )}
+      </pre>
       <ul className="run-meta">
-        <li>✓ No write statements</li>
-        <li>✓ Row limit applied</li>
+        <li><Icon name="check" />No write statements</li>
+        <li><Icon name="check" />Row limit applied</li>
         <li>{sql.elapsed_ms} ms</li>
       </ul>
 
@@ -57,7 +63,7 @@ export default function QueryCard({ sql, checks }: { sql: SqlResult; checks: Che
               {shown.map((row, i) => (
                 <tr key={i}>
                   {row.map((value, j) => (
-                    <td key={j} className={typeof value === 'number' ? 'num' : undefined}>{show(value)}</td>
+                    <td key={j} className={typeof value === 'number' ? 'r' : undefined}>{show(value)}</td>
                   ))}
                 </tr>
               ))}
@@ -70,13 +76,13 @@ export default function QueryCard({ sql, checks }: { sql: SqlResult; checks: Che
         <div className="readback">
           Read back as
           <q>{checks.sql_read_back}</q>
-          <span className={`verdict-${checks.sql_read_back_verdict}`}>
+          <span className={`verdict verdict-${checks.sql_read_back_verdict}`}>
             {READ_BACK[checks.sql_read_back_verdict ?? ''] ?? checks.sql_read_back_verdict}
           </span>
         </div>
       )}
       {checks?.second_query && (
-        <p className={`note verdict-${checks.second_query}`}>
+        <p className={`note second verdict-${checks.second_query}`}>
           {SECOND_QUERY[checks.second_query] ?? checks.second_query}
         </p>
       )}

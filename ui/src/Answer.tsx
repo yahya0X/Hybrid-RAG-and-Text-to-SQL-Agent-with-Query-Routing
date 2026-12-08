@@ -1,5 +1,6 @@
+import type { CSSProperties } from 'react'
 import { toClaims } from './claims'
-import type { AskResponse } from './types'
+import type { AskResponse, Checks } from './types'
 
 // Plain words for each status code the API can send.
 // Record<AskResponse['status'], string> makes TypeScript insist on all six: miss one and the build fails.
@@ -19,6 +20,14 @@ const LEGEND = [
   ['gap', 'No source found'],
 ] as const
 
+// The confidence chip takes the colour of its level: green, amber or red.
+const LEVEL_CHIP: Record<Checks['level'], string> = {
+  high: 'chip chip-data',
+  medium: 'chip chip-gap',
+  low: 'chip chip-bad',
+  'n/a': 'chip',
+}
+
 type Props = {
   result: AskResponse
   onOpen: (id: string) => void // opens an evidence card: "doc-1", "doc-2", ... or "sql"
@@ -27,20 +36,16 @@ type Props = {
 export default function Answer({ result, onOpen }: Props) {
   const claims = toClaims(result)
   const shownKinds = LEGEND.filter(([kind]) => claims.some((claim) => claim.kind === kind))
-  const warning = result.verification?.warning
+  const checks = result.verification
 
   return (
     <article className="answer">
-      <p className="meta">
-        <span>{STATUS_TEXT[result.status]}</span>
-        <span>Route: {result.route}</span>
-        <span>{result.seconds}s</span>
-      </p>
-
-      {warning && <p className="warning">{warning}</p>}
+      {checks?.warning && <p className="warning">{checks.warning}</p>}
 
       {claims.map((claim, i) => (
-        <p key={i} className={`claim claim-${claim.kind}`} title={claim.note || undefined}>
+        // --i is a CSS variable: each claim's edge starts drawing a little after the one above it.
+        <p key={i} className={`claim claim-${claim.kind}`} title={claim.note || undefined}
+          style={{ '--i': i } as CSSProperties}>
           {claim.text}
           {claim.cited.map((n) => (
             <button key={n} type="button" className="cite cite-doc" aria-label={`Show passage ${n}`}
@@ -60,12 +65,22 @@ export default function Answer({ result, onOpen }: Props) {
       {shownKinds.length > 0 && (
         <ul className="legend" aria-label="What the coloured edges mean">
           {shownKinds.map(([kind, label]) => (
-            <li key={kind} className={`legend-${kind}`}>{label}</li>
+            <li key={kind} className={`legend-${kind}`}>
+              <i className="swatch" />
+              {label}
+            </li>
           ))}
         </ul>
       )}
 
-      <p className="reason">Why this route: {result.reason}</p>
+      <div className="answer-actions">
+        {checks && checks.score !== null && (
+          <span className={LEVEL_CHIP[checks.level]}>Confidence {checks.score}/100</span>
+        )}
+        <span className="answer-meta">
+          {STATUS_TEXT[result.status]} in {result.seconds}s
+        </span>
+      </div>
     </article>
   )
 }

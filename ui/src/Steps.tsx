@@ -1,12 +1,14 @@
+import Icon from './Icon'
+import type { IconName } from './Icon'
 import type { AskResponse, Checks, Stage } from './types'
 
-// What each stage is called while it runs.
-const RUNNING: Record<Stage, string> = {
-  routing: 'Choosing where to look',
-  searching_documents: 'Searching the documents',
-  querying_database: 'Querying the database',
-  writing_answer: 'Writing the answer',
-  verifying: 'Checking the answer',
+// What each stage is called while it runs, and its icon.
+const RUNNING: Record<Stage, { text: string; icon: IconName }> = {
+  routing: { text: 'Choosing where to look', icon: 'route' },
+  searching_documents: { text: 'Searching the documents', icon: 'book' },
+  querying_database: { text: 'Querying the database', icon: 'table' },
+  writing_answer: { text: 'Writing the answer', icon: 'compose' },
+  verifying: { text: 'Checking the answer', icon: 'check' },
 }
 
 // How the finished "Routed" step describes each route.
@@ -37,19 +39,20 @@ function checkedText(v: Checks): string {
 type Props = {
   stages: Stage[]             // stages reported so far, in order
   result: AskResponse | null  // the finished answer, once it arrives
+  onOpen: (id: string) => void // opens an evidence card: "doc-1", ... or "sql"
 }
 
 // While working: a live list of stages. When done: the steps taken, like the mockup.
-export default function Steps({ stages, result }: Props) {
-  if (result) return <DoneSteps result={result} />
+export default function Steps({ stages, result, onOpen }: Props) {
+  if (result) return <DoneSteps result={result} onOpen={onOpen} />
   return (
     <ul className="steps" aria-label="Progress" aria-live="polite">
       {stages.map((stage, i) => {
         const current = i === stages.length - 1 // the last stage reported is the one still running
         return (
           <li key={i} className={current ? 'step current' : 'step'}>
-            <span className="step-mark">{current ? '…' : '✓'}</span>
-            {RUNNING[stage]}
+            <Icon name={RUNNING[stage].icon} />
+            {RUNNING[stage].text}
           </li>
         )
       })}
@@ -57,11 +60,12 @@ export default function Steps({ stages, result }: Props) {
   )
 }
 
-function DoneSteps({ result }: { result: AskResponse }) {
+function DoneSteps({ result, onOpen }: { result: AskResponse; onOpen: (id: string) => void }) {
   const { route, reason, sources, sql, verification } = result
   return (
     <ul className="steps" aria-label="Steps taken">
       <li className="step">
+        <Icon name="route" />
         <span className="step-label">Routed</span>
         <span className="step-text">
           {ROUTE_TEXT[route]} {reason}
@@ -70,19 +74,24 @@ function DoneSteps({ result }: { result: AskResponse }) {
 
       {sources.length > 0 && (
         <li className="step">
+          <Icon name="book" />
           <span className="step-label">Read</span>
           {sources.map((s) => (
-            <span key={s.number} className="chip chip-doc" title={`${s.file}: ${s.section}`}>
+            <button key={s.number} type="button" className="chip chip-doc" title={`${s.file}: ${s.section}`}
+              onClick={() => onOpen(`doc-${s.number}`)}>
               {chipName(s.section)}
-            </span>
+            </button>
           ))}
         </li>
       )}
 
       {sql && (
         <li className="step">
+          <Icon name="table" />
           <span className="step-label">Ran</span>
-          <span className="chip chip-data">1 read-only query</span>
+          <button type="button" className="chip chip-data" onClick={() => onOpen('sql')}>
+            1 read-only query
+          </button>
           <span>
             {sql.row_count} {sql.row_count === 1 ? 'row' : 'rows'}
             {sql.truncated && ', cut at the row limit'}
@@ -92,6 +101,7 @@ function DoneSteps({ result }: { result: AskResponse }) {
 
       {verification && verification.level !== 'n/a' && (
         <li className="step">
+          <Icon name="check" />
           <span className="step-label">Checked</span>
           <span className="step-text">{checkedText(verification)}</span>
         </li>

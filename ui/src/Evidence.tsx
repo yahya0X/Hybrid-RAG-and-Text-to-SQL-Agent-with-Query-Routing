@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import Confidence from './Confidence'
+import Icon from './Icon'
 import QueryCard from './QueryCard'
 import type { AskResponse } from './types'
 
@@ -13,55 +14,64 @@ function queryTitle(sql: string): string {
   return `Query on ${unique.slice(0, -1).join(', ')} and ${unique[unique.length - 1]}`
 }
 
+// The line under the "Evidence" heading.
+function summary(result: AskResponse | null): string {
+  if (!result) return 'Sources and checks for an answer appear here.'
+  const used: string[] = []
+  if (result.sources.length > 0) used.push(`${result.sources.length} ${result.sources.length === 1 ? 'passage' : 'passages'}`)
+  if (result.sql) used.push('1 query')
+  return used.length > 0 ? `For this answer: ${used.join(' and ')}` : 'No sources were used for this answer.'
+}
+
 type Props = {
-  result: AskResponse
+  result: AskResponse | null   // null before the first answer: the column still shows, empty
   openId: string | null        // which card is open: "doc-1", "doc-2", ... "sql", or none
   onToggle: (id: string) => void
 }
 
 // The right-hand column: how sure the answer is, then one card per source.
 export default function Evidence({ result, openId, onToggle }: Props) {
-  const { sources, sql, verification } = result
-  const used: string[] = []
-  if (sources.length > 0) used.push(`${sources.length} ${sources.length === 1 ? 'passage' : 'passages'}`)
-  if (sql) used.push('1 query')
-
+  const verification = result?.verification
   return (
     <aside className="evidence" aria-label="Evidence">
-      <h2>Evidence</h2>
-      <p className="meta">{used.length > 0 ? used.join(' and ') : 'No sources were used for this answer.'}</p>
+      <div className="ev-head">
+        <h2>Evidence</h2>
+        <p>{summary(result)}</p>
+      </div>
 
-      {verification && verification.score !== null && <Confidence checks={verification} />}
+      <div className="ev-scroll">
+        {verification && verification.score !== null && <Confidence checks={verification} />}
 
-      {sources.map((s) => (
-        <Card
-          key={s.number}
-          id={`doc-${s.number}`}
-          tag={String(s.number)}
-          kind="doc"
-          title={s.section}
-          subtitle={s.judge_score === null ? 'Passage' : `Passage, match ${s.judge_score}/10`}
-          open={openId === `doc-${s.number}`}
-          onToggle={onToggle}
-        >
-          <blockquote className="passage">{s.text}</blockquote>
-          <p className="src-line">data/docs/{s.file}</p>
-        </Card>
-      ))}
+        {result?.sources.map((s) => (
+          <Card
+            key={s.number}
+            id={`doc-${s.number}`}
+            tag={String(s.number)}
+            kind="doc"
+            title={s.section}
+            subtitle={s.judge_score === null ? 'Passage' : `Passage, match ${s.judge_score}/10`}
+            open={openId === `doc-${s.number}`}
+            onToggle={onToggle}
+          >
+            <blockquote className="passage">{s.text}</blockquote>
+            <p className="src-line">data/docs/{s.file}</p>
+          </Card>
+        ))}
 
-      {sql && (
-        <Card
-          id="sql"
-          tag="Q1"
-          kind="data"
-          title={queryTitle(sql.sql)}
-          subtitle={`Read-only query, ${sql.row_count} ${sql.row_count === 1 ? 'row' : 'rows'}`}
-          open={openId === 'sql'}
-          onToggle={onToggle}
-        >
-          <QueryCard sql={sql} checks={verification} />
-        </Card>
-      )}
+        {result?.sql && (
+          <Card
+            id="sql"
+            tag="Q1"
+            kind="data"
+            title={queryTitle(result.sql.sql)}
+            subtitle={`Read-only query, ${result.sql.row_count} ${result.sql.row_count === 1 ? 'row' : 'rows'}`}
+            open={openId === 'sql'}
+            onToggle={onToggle}
+          >
+            <QueryCard sql={result.sql} checks={verification ?? null} />
+          </Card>
+        )}
+      </div>
     </aside>
   )
 }
@@ -97,7 +107,7 @@ function Card({ id, tag, kind, title, subtitle, open, onToggle, children }: Card
           {title}
           <small>{subtitle}</small>
         </span>
-        <span className="ev-chev" aria-hidden="true">{open ? '▴' : '▾'}</span>
+        <Icon name="chev" />
       </button>
       {open && (
         <div className="ev-body" id={`${id}-body`}>
