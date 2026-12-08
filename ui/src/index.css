@@ -5,10 +5,25 @@ body {
   line-height: 1.5;
 }
 
-main {
-  max-width: 720px;
+/* One column until there is evidence; then the conversation on the left, evidence on the right. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+  gap: 40px;
   margin: 40px auto;
   padding: 0 20px;
+}
+
+.layout.with-evidence {
+  grid-template-columns: minmax(0, 1fr) 400px;
+  max-width: 1200px;
+}
+
+@media (max-width: 900px) {
+  .layout.with-evidence {
+    grid-template-columns: minmax(0, 1fr); /* narrow screens: evidence moves below */
+  }
 }
 
 ul {
@@ -125,4 +140,306 @@ button:disabled {
 .chip-data {
   background: #ddf2ee; /* green: from the database */
   color: #0a5c4f;
+}
+
+/* --- piece 4: claims with coloured edges, citation buttons, and the evidence column --- */
+.warning {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff1d6; /* amber: be careful */
+  color: #8a5200;
+}
+
+.claim {
+  margin: 0 0 12px;
+  padding-left: 14px;
+  border-left: 3px solid transparent; /* the coloured edge; its colour comes from the kind below */
+}
+
+.claim-doc {
+  border-left-color: #3a47d5; /* blue: a document backs it */
+}
+
+.claim-data {
+  border-left-color: #0e7c6b; /* green: the query backs it */
+}
+
+.claim-gap {
+  border-left-color: #b26a00; /* amber: no source found */
+}
+
+.cite {
+  margin-left: 4px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.75em;
+  font-weight: 600;
+  vertical-align: 2px;
+  cursor: pointer;
+}
+
+.cite-doc {
+  background: #e8eafb;
+  color: #2a35b0;
+}
+
+.cite-data {
+  background: #ddf2ee;
+  color: #0a5c4f;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 0.85em;
+  color: #5d667a;
+}
+
+.legend li {
+  padding-left: 8px;
+  border-left: 3px solid; /* a small coloured bar, same colour as the edges */
+}
+
+.legend-doc {
+  border-color: #3a47d5;
+}
+
+.legend-data {
+  border-color: #0e7c6b;
+}
+
+.legend-gap {
+  border-color: #b26a00;
+}
+
+/* The evidence column */
+.evidence h2 {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.sure {
+  margin: 12px 0 16px;
+}
+
+.sure-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between; /* label on the left, score on the right */
+  margin-bottom: 10px;
+}
+
+.sure-top strong {
+  font-size: 1.6em;
+}
+
+.sure-top small {
+  font-size: 0.5em;
+  color: #5d667a;
+}
+
+.level {
+  margin-left: 8px;
+  font-weight: 600;
+}
+
+/* ".sure-top .level-high" is more specific than ".sure-top small", so these colours win */
+.sure-top .level-high {
+  color: #0a5c4f;
+}
+
+.sure-top .level-medium {
+  color: #8a5200;
+}
+
+.sure-top .level-low {
+  color: #b3261e;
+}
+
+.sure-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 40px; /* label, bar, number */
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 0.88em;
+}
+
+.sure-val {
+  text-align: right;
+  color: #5d667a;
+}
+
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: #dde1e9; /* the empty track */
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #0e7c6b; /* the filled part; its width is set in the component */
+}
+
+.issue {
+  margin: 6px 0 0;
+  font-size: 0.88em;
+  color: #8a5200;
+}
+
+.ev {
+  border-top: 1px solid #dde1e9;
+}
+
+.ev-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ev-key {
+  flex: none;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.8em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ev-key-doc {
+  background: #e8eafb;
+  color: #2a35b0;
+}
+
+.ev-key-data {
+  background: #ddf2ee;
+  color: #0a5c4f;
+}
+
+.ev-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.ev-name small {
+  display: block; /* the subtitle goes on its own line */
+  font-weight: 400;
+  color: #5d667a;
+}
+
+.ev-chev {
+  color: #8a93a6;
+}
+
+.ev-body {
+  padding-bottom: 16px;
+}
+
+.passage {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid #3a47d5;
+  white-space: pre-wrap;
+}
+
+.src-line,
+.note {
+  font-size: 0.85em;
+  color: #5d667a;
+}
+
+.sql {
+  padding: 12px;
+  border-radius: 8px;
+  background: #161b28; /* dark code block, like the mockup */
+  color: #d9deea;
+  font-size: 0.8em;
+  white-space: pre-wrap; /* long SQL lines wrap instead of running off the card */
+}
+
+.run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.85em;
+  color: #0a5c4f;
+}
+
+.table-wrap {
+  overflow-x: auto; /* wide results scroll sideways inside the card */
+}
+
+.results {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+
+.results caption {
+  padding-bottom: 6px;
+  text-align: left;
+  color: #5d667a;
+}
+
+.results th {
+  padding: 4px 8px;
+  text-align: left;
+  font-weight: 500;
+  color: #5d667a;
+}
+
+.results td {
+  padding: 5px 8px;
+  border-top: 1px solid #dde1e9;
+}
+
+.results .num {
+  text-align: right; /* numbers line up on the right */
+  font-variant-numeric: tabular-nums;
+}
+
+.readback {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f5f6f9;
+  font-size: 0.88em;
+}
+
+.readback q {
+  display: block;
+  margin: 4px 0;
+  font-style: italic;
+  quotes: none; /* no automatic quotation marks */
+}
+
+.verdict-match,
+.verdict-agree {
+  color: #0a5c4f;
+  font-weight: 600;
+}
+
+.verdict-partial,
+.verdict-failed {
+  color: #8a5200;
+  font-weight: 600;
+}
+
+.verdict-mismatch,
+.verdict-disagree {
+  color: #b3261e;
+  font-weight: 600;
 }
