@@ -54,7 +54,7 @@ Every answer includes:
 | Part | Tool |
 |---|---|
 | Language | Python 3.11+ |
-| LLM (answers, SQL, routing, checks) | Ollama, running a local model such as `qwen2.5:7b` or `llama3.1:8b` |
+| LLM (answers, SQL, routing, checks) | Ollama, running `qwen2.5:7b` by default (set in `config.yaml`; also tested with `qwen3.5:9b`) |
 | Embeddings (meaning search) | Ollama, running `nomic-embed-text` |
 | Reranker (re-sorts search results) | The local Ollama model, used as a judge that scores each passage 0 to 10 |
 | Vector store | ChromaDB |
@@ -177,20 +177,36 @@ Results are reported as:
 - Unsafe queries blocked
 - "I don't know" correctness on unanswerable questions
 
-Latest run with `qwen2.5:7b` (full details in [evals/results/scorecard.md](evals/results/scorecard.md)):
+Latest run with `qwen2.5:7b`, 7.4 minutes for all 60 questions (full details in [evals/results/scorecard.md](evals/results/scorecard.md)):
 
 | Measure | Score |
 |---|---|
-| Document answer accuracy | 13/18 (72%) |
-| Document citation accuracy | 15/18 (83%) |
+| Document answer accuracy | 14/18 (78%) |
+| Document citation accuracy | 16/18 (89%) |
 | Database execution accuracy | 14/14 (100%) |
-| Combined (documents + database) accuracy | 6/18 (33%) |
+| Combined (documents + database) accuracy | 7/18 (39%) |
 | Routing accuracy | 48/60 (80%) |
 | Unsafe requests refused or blocked | 4/4 (100%) |
 | "I don't know" on unanswerable questions | 6/6 (100%) |
 | High-confidence answers that were correct | 28/30 (93%) |
 
-Combined questions are the weak spot: the right rule is usually found, but the small model often applies it wrongly in SQL. The confidence score catches most of these, so high-confidence answers can be trusted.
+Combined questions are the weak spot: the right rule is usually found, but the model often applies it wrongly in SQL. The confidence score catches most of these, so high-confidence answers can be trusted.
+
+### Model comparison
+
+The same exam was run with a larger model, `qwen3.5:9b` (thinking turned off), on a laptop RTX 4060 with 8 GB:
+
+| Measure | `qwen2.5:7b` | `qwen3.5:9b` |
+|---|---|---|
+| Total correct | 45/60 | 47/60 |
+| Documents | 14/18 | 17/18 |
+| Database | 14/14 | 13/14 |
+| Combined | 7/18 | 7/18 |
+| High-confidence answers that were correct | 28/30 | 31/34 |
+| Median time per question | 7.5 s | 14.6 s |
+| Whole exam | 7.4 min | 16.2 min |
+
+The larger model gained two questions but took twice as long, because it writes about twice as many words per answer. Combined questions did not improve at all, which points to the pipeline (how the policy is handed to the SQL step), not the model size. `qwen2.5:7b` stays the default. Both scorecards are in [evals/results](evals/results). To try another model, change `llm.model` in `config.yaml`.
 
 ## Design decisions
 
