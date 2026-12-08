@@ -2,7 +2,7 @@
 
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
-> **Status:** The pipeline, verifier, exam and FastAPI service are built and tested. The React web UI and Docker packaging are next. Sections marked *(planned)* are not built yet.
+> **Status:** The pipeline, verifier, exam and FastAPI service are built and tested. The React web UI is in progress (question box and live progress work), and Docker packaging is next. Sections marked *(planned)* are not built yet.
 
 ## What it does
 
@@ -64,7 +64,7 @@ Every answer includes:
 | SQL checks | sqlparse |
 | Structured output | Pydantic |
 | API | FastAPI |
-| Web UI | React (Vite + TypeScript), served by FastAPI *(planned)* |
+| Web UI | React (Vite + TypeScript), served by FastAPI *(in progress)* |
 | Testing / exam | pytest plus a custom scoring script |
 | Packaging | Docker Compose *(planned)* |
 
@@ -82,7 +82,7 @@ src/
   router/           question classification and orchestration
   verifier/         citation and SQL checks
   api/              FastAPI service
-ui/                 web interface (React) (planned)
+ui/                 web interface (React + TypeScript, built with Vite)
 mockupdesign/       chat interface mockup (static HTML)
 evals/              evaluation runner and scorecard
 tests/              API tests (pytest)
@@ -118,6 +118,16 @@ The API then runs at `http://127.0.0.1:8000` (interactive docs at `/docs`):
 | `GET /health` | Checks that the database, search index, and Ollama model are ready |
 
 Run the API tests (no model needed) with `python -m pytest tests`.
+
+To work on the web UI (needs Node.js), keep the API running and in a second terminal:
+
+```bash
+cd ui
+npm install
+npm run dev      # opens on http://localhost:5173 and forwards /ask and /health to the API
+```
+
+`npm run build` writes the finished UI to `ui/dist`, which the API then serves at `http://127.0.0.1:8000`.
 
 ## Configuration
 
