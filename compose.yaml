@@ -6,8 +6,9 @@ name: hybrid-rag      # names the containers and volumes (hybrid-rag-app-1, hybr
 
 services:
   # The model server. Downloaded models live in the ollama-models volume, so they survive restarts.
+  # A fixed Ollama version, so a new release can't change how the project runs.
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.21
     volumes:
       - ollama-models:/root/.ollama
     healthcheck:
@@ -20,7 +21,7 @@ services:
   # Runs once: downloads the two models the app uses (about 5 GB the first time, instant after that).
   # Keep these names the same as llm.model and embeddings.model in config.yaml.
   models:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.21
     environment:
       OLLAMA_HOST: http://ollama:11434
     entrypoint: ["sh", "-c", "ollama pull qwen2.5:7b && ollama pull nomic-embed-text"]

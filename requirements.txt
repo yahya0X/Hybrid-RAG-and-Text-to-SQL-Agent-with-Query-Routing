@@ -1,11 +1,12 @@
-ollama
-chromadb
-rank_bm25
-sqlparse
-pydantic
-fastapi
-uvicorn
-pyyaml
-faker
-pytest
-httpx
+# Exact versions the project is tested with, so every install gets the same packages.
+ollama==0.6.4
+chromadb==1.5.9
+rank_bm25==0.2.2
+sqlparse==0.6.1
+pydantic==2.14.4
+fastapi==0.165.0
+uvicorn==0.55.0
+pyyaml==6.0.4
+faker==40.63.0
+pytest==9.2.0
+httpx==0.29.0
