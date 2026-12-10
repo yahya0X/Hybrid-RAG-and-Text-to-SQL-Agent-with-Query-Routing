@@ -74,7 +74,9 @@ def main() -> None:
         else:
             say("Starting the API without the web UI.")
 
-    url = f"http://{args.host}:{args.port}"
+    # 0.0.0.0 means "listen on every network address" (Docker needs this); a browser can't open it.
+    shown_host = "127.0.0.1" if args.host == "0.0.0.0" else args.host
+    url = f"http://{shown_host}:{args.port}"
     say(f"Open {url} for the app, or {url}/docs for the API.")
     if args.open:
         threading.Timer(1.5, webbrowser.open, args=[url]).start()   # give the server a moment to start

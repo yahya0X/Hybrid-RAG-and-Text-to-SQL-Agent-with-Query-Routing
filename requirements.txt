@@ -1,13 +1,10 @@
 ollama
 chromadb
 rank_bm25
-sentence-transformers
-sqlalchemy
 sqlparse
 pydantic
 fastapi
 uvicorn
-streamlit
 pyyaml
 faker
 pytest

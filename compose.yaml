@@ -1,0 +1,53 @@
+# Start everything with:  docker compose up
+# With an NVIDIA GPU:     docker compose -f compose.yaml -f compose.gpu.yaml up
+# Then open http://localhost:8000
+
+name: hybrid-rag      # names the containers and volumes (hybrid-rag-app-1, hybrid-rag_ollama-models, ...)
+
+services:
+  # The model server. Downloaded models live in the ollama-models volume, so they survive restarts.
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Runs once: downloads the two models the app uses (about 5 GB the first time, instant after that).
+  # Keep these names the same as llm.model and embeddings.model in config.yaml.
+  models:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull qwen2.5:7b && ollama pull nomic-embed-text"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  # The app: API and web UI on port 8000.
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    volumes:
+      - search-index:/app/data/index
+    depends_on:
+      models:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  ollama-models:
+  search-index:

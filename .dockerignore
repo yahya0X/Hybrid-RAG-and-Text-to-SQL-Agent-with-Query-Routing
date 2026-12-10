@@ -1,0 +1,21 @@
+# Files Docker does not need to build the image. Leaving them out keeps builds fast
+# and stops local, generated data from being copied in.
+.git
+.venv
+venv
+**/__pycache__
+.pytest_cache
+*.stackdump
+*.log
+.claude
+
+# generated: the image builds its own
+ui/node_modules
+ui/dist
+data/index
+data/logs
+data/database/*.db
+
+# not needed to run the app
+tests
+mockupdesign

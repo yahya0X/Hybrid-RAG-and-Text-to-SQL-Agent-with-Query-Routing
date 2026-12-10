@@ -2,7 +2,7 @@
 
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
-> **Status:** The pipeline, verifier, exam, FastAPI service and React web UI are built and tested. Docker packaging is next. Sections marked *(planned)* are not built yet.
+> **Status:** The pipeline, verifier, exam, FastAPI service, React web UI and Docker packaging are built and tested. Sections marked *(planned)* are not built yet.
 
 ## What it does
 
@@ -60,13 +60,13 @@ Every answer includes:
 | Vector store | ChromaDB |
 | Keyword search | BM25 (`rank_bm25`) |
 | Database | SQLite for development, PostgreSQL for the full version |
-| Database access | SQLAlchemy |
+| Database access | Python's built-in `sqlite3`, opened read-only |
 | SQL checks | sqlparse |
 | Structured output | Pydantic |
 | API | FastAPI |
 | Web UI | React (Vite + TypeScript), served by FastAPI |
 | Testing / exam | pytest plus a custom scoring script |
-| Packaging | Docker Compose *(planned)* |
+| Packaging | Docker Compose (app + Ollama, optional NVIDIA GPU) |
 
 ## Repository layout
 
@@ -88,9 +88,30 @@ mockupdesign/       chat interface mockup (static HTML)
 evals/              evaluation runner and scorecard
 tests/              API, launcher and Verifier tests (pytest)
 config.yaml         model, retrieval and safety settings
+Dockerfile          builds the app image (web UI + Python app)
+compose.yaml        runs the app and Ollama together
+compose.gpu.yaml    adds an NVIDIA GPU to Ollama
 ```
 
-## Setup
+## Run with Docker
+
+The quickest way to run everything. You only need [Docker](https://www.docker.com/products/docker-desktop/); Python, Node.js and Ollama all run inside it.
+
+```bash
+docker compose up
+```
+
+With an NVIDIA GPU (much faster answers):
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml up
+```
+
+Then open `http://localhost:8000`. The first start downloads the two models (about 5 GB) and builds the search index, so it takes a few minutes; later starts take seconds. Stop with `Ctrl+C`, or `docker compose down`. The models and the search index are kept in Docker volumes; `docker compose down -v` deletes them too.
+
+To run the exam inside the app container: `docker compose exec app python -m evals.run`.
+
+## Setup without Docker
 
 ```bash
 # 1. Install dependencies

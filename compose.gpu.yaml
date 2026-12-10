@@ -1,0 +1,12 @@
+# Adds the NVIDIA GPU to the model server. Use it together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.gpu.yaml up
+# Needs an NVIDIA card with Docker GPU support (Docker Desktop on Windows with WSL 2 has it built in).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
