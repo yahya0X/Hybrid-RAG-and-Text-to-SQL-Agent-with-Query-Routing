@@ -2,7 +2,7 @@
 
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
-> **Status:** The pipeline, verifier, exam, FastAPI service, React web UI and Docker packaging are built and tested. Sections marked *(planned)* are not built yet.
+> **Status:** The pipeline, verifier, exam, FastAPI service, React web UI and Docker packaging are built and tested. Screenshots and a license come next.
 
 ## What it does
 
@@ -34,7 +34,7 @@ Every answer includes:
           │            │
    Dense + BM25      SQL query
    search, RRF       + row limit
-   fusion, rerank    + read-only login
+   fusion, rerank    + read-only file
           │            │
           └─────┬──────┘
                 ▼
@@ -44,7 +44,7 @@ Every answer includes:
 
 ### Components
 
-- **Librarian (document RAG):** ingests Markdown files (PDF support is *planned*), splits them into passages, and indexes each passage twice: by meaning (embeddings, ChromaDB) and by exact words (BM25). Results from both are merged with Reciprocal Rank Fusion and the top candidates are reranked.
+- **Librarian (document RAG):** ingests Markdown files, splits them into passages, and indexes each passage twice: by meaning (embeddings, ChromaDB) and by exact words (BM25). Results from both are merged with Reciprocal Rank Fusion and the top candidates are reranked.
 - **Accountant (text-to-SQL):** turns a question into SQL using a schema description and a data dictionary. Before any query runs, a guardrail blocks writes (`INSERT`, `UPDATE`, `DELETE`, `DROP`, and similar), enforces a row limit, and checks the query is valid. The database connection is also read-only, so the guardrail is not the only protection.
 - **Router:** classifies each question and calls the Librarian, the Accountant, or both. For combined questions, the Librarian's answer is passed to the Accountant.
 - **Verifier:** checks that citations support their claims, that SQL answers the question as asked (by translating the SQL back into a question), and that results look plausible.
@@ -59,7 +59,7 @@ Every answer includes:
 | Reranker (re-sorts search results) | The local Ollama model, used as a judge that scores each passage 0 to 10 |
 | Vector store | ChromaDB |
 | Keyword search | BM25 (`rank_bm25`) |
-| Database | SQLite for development, PostgreSQL for the full version |
+| Database | SQLite |
 | Database access | Python's built-in `sqlite3`, opened read-only |
 | SQL checks | sqlparse |
 | Structured output | Pydantic |
@@ -232,7 +232,7 @@ The larger model gained two questions but took twice as long, because it writes 
 ## Design decisions
 
 - **Two search methods instead of one.** Meaning-based search finds "money back" when the document says "refund". Keyword search finds exact codes like "error E-402", which meaning-based search often misses.
-- **Two layers of database protection.** The SQL guardrail blocks unsafe queries, and the read-only database login blocks any write that gets past it.
+- **Two layers of database protection.** The SQL guardrail blocks unsafe queries, and the database file is opened read-only, which blocks any write that gets past it.
 - **Refusing over guessing.** When retrieval confidence is low, the system returns what it searched and where else to look, instead of a made-up answer.
 - **Configuration in files.** Models, thresholds and safety limits live in `config.yaml` and the data dictionary, so the system can be pointed at a different company's documents and database without code changes.
 
