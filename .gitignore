@@ -17,3 +17,6 @@ data/logs/
 
 # crash reports Git Bash leaves behind
 *.stackdump
+
+# Claude Code session exports (private: paths and account details)
+session-export*.zip
