@@ -2,6 +2,8 @@
 
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
+It demonstrates how document search and read-only database queries can work together to answer business questions with evidence.
+
 > **Status:** The pipeline, verifier, exam, FastAPI service, React web UI and Docker packaging are built and tested. Screenshots and a license come next.
 
 ## What it does
