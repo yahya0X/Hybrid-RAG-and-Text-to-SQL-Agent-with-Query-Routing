@@ -233,6 +233,8 @@ The same exam was run with a larger model, `qwen3.5:9b` (thinking turned off), o
 
 The larger model gained two questions but took twice as long, because it writes about twice as many words per answer. Combined questions did not improve at all, which points to the pipeline (how the policy is handed to the SQL step), not the model size. `qwen2.5:7b` stays the default. Both scorecards are in [evals/results](evals/results). To try another model, change `llm.model` in `config.yaml`.
 
+If you use Docker, update the model in the `ollama pull` command in `compose.yaml` as well; without Docker, run `ollama pull <model>` before starting the app.
+
 ## Design decisions
 
 - **Two search methods instead of one.** Meaning-based search finds "money back" when the document says "refund". Keyword search finds exact codes like "error E-402", which meaning-based search often misses.
