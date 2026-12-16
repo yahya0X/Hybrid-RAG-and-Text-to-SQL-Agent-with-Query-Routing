@@ -4,6 +4,7 @@ An AI assistant that answers business questions from two sources: company **docu
 
 The project includes a FastAPI backend and a React frontend for interactive use.
 It demonstrates how document search and read-only database queries can work together to answer business questions with evidence.
+The query router sends each question to the smallest set of tools needed, keeping document lookups and database queries focused.
 The system is designed for grounded answers: when the evidence is insufficient or inconsistent, it avoids presenting an unsupported claim as fact.
 
 > **Status:** The pipeline, verifier, exam, FastAPI service, React web UI and Docker packaging are built and tested. Screenshots and a license come next.
