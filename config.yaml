@@ -1,19 +1,15 @@
 llm:
-  provider: ollama
   model: qwen2.5:7b
   think: false              # thinking models (qwen3.5) answer directly; leave out for models without thinking
-  base_url: http://localhost:11434
 embeddings:
   model: nomic-embed-text
 docs_folder: data/docs
-database_url: sqlite:///data/database/company.db
 retrieval:
   results_to_keep: 5
   meaning_vs_keywords: 0.7    # 70% meaning search, 30% keyword search
   rerank_candidates: 10       # passages the model re-reads (0 turns reranking off)
 safety:
   max_rows: 1000
-  block_writes: true
 confidence:
   min_judge_score: 5          # best passage must score at least this (0 to 10) to answer
   high: 75                    # verified score (0 to 100) at or above this = high confidence

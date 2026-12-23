@@ -7,7 +7,9 @@ It demonstrates how document search and read-only database queries can work toge
 The query router sends each question to the smallest set of tools needed, keeping document lookups and database queries focused.
 The system is designed for grounded answers: when the evidence is insufficient or inconsistent, it avoids presenting an unsupported claim as fact.
 
-> **Status:** The pipeline, verifier, exam, FastAPI service, React web UI and Docker packaging are built and tested. Screenshots and a license come next.
+![The web UI answering a question that needs both the refund policy and the database, with the steps it took, the answer, and an evidence panel showing the SQL query and its checks](docs/demo.png)
+
+*A question that needs both sources. The left side shows the steps and the answer; the evidence panel shows the passages used, the exact SQL that ran, and the Verifier's checks.*
 
 ## What it does
 
@@ -20,7 +22,7 @@ The system is designed for grounded answers: when the evidence is insufficient o
 Every answer includes:
 - **Sources:** numbered document passages, or the SQL query that was executed
 - **Citation check:** a second pass confirms each cited passage actually supports the claim
-- **Confidence score:** low-confidence answers say "I couldn't find this" instead of guessing
+- **Confidence score:** 0 to 100, based on the checks; low-confidence answers carry a warning, and when nothing relevant is found the system says so instead of guessing
 
 ## Architecture
 
@@ -90,6 +92,7 @@ src/
   serve.py          one command that builds the web UI and starts the app
 ui/                 web interface (React + TypeScript, built with Vite)
 mockupdesign/       chat interface mockup (static HTML)
+docs/               screenshot used in this README
 evals/              evaluation runner and scorecard
 tests/              API, launcher and Verifier tests (pytest)
 config.yaml         model, retrieval and safety settings
@@ -169,7 +172,6 @@ retrieval:
   rerank_candidates: 10       # passages the model re-reads (0 turns reranking off)
 safety:
   max_rows: 1000
-  block_writes: true
 confidence:
   min_judge_score: 5          # best passage must score at least this (0 to 10) to answer
   high: 75                    # verified score (0 to 100) at or above this = high confidence
@@ -216,7 +218,7 @@ Latest run with `qwen2.5:7b`, 7.4 minutes for all 60 questions (full details in 
 | "I don't know" on unanswerable questions | 6/6 (100%) |
 | High-confidence answers that were correct | 28/30 (93%) |
 
-Combined questions are the weak spot: the right rule is usually found, but the model often applies it wrongly in SQL. The confidence score catches most of these, so high-confidence answers can be trusted.
+Combined questions are the weak spot (see [Known limitations](#known-limitations)). The confidence score catches most of the wrong answers: 28 of the 30 high-confidence answers were correct.
 
 ### Model comparison
 
@@ -236,6 +238,13 @@ The larger model gained two questions but took twice as long, because it writes 
 
 If you use Docker, update the model in the `ollama pull` command in `compose.yaml` as well; without Docker, run `ollama pull <model>` before starting the app.
 
+## Known limitations
+
+- **Questions that need both sources are often wrong (7/18 correct).** The right policy was retrieved for 10 of the 18, and the model sometimes turns a correct policy into the wrong SQL condition.
+- **An answer can be right for the wrong reason.** In one run the model wrote `issued_at > delivered_at + 60`, which does not count 60 days in SQLite. The result (0) happened to be correct, and the Verifier still gave it high confidence. The exam compares results, not the SQL itself, so it misses this kind of mistake too.
+- **High confidence is not a guarantee.** 2 of the 30 high-confidence answers in the exam were wrong, so check the evidence panel before acting on an answer.
+- **Small scope.** Markdown documents only, one SQLite database, and invented company data.
+
 ## Design decisions
 
 - **Two search methods instead of one.** Meaning-based search finds "money back" when the document says "refund". Keyword search finds exact codes like "error E-402", which meaning-based search often misses.
@@ -245,4 +254,4 @@ If you use Docker, update the model in the `ollama pull` command in `compose.yam
 
 ## License
 
-*(choose a license)*
+[MIT](LICENSE)
