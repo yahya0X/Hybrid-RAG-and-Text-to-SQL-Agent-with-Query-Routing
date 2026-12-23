@@ -1,5 +1,7 @@
 # Hybrid RAG and Text-to-SQL Agent with Query Routing
 
+[![tests](https://github.com/yahya0X/Hybrid-RAG-and-Text-to-SQL-Agent-with-Query-Routing/actions/workflows/tests.yml/badge.svg)](https://github.com/yahya0X/Hybrid-RAG-and-Text-to-SQL-Agent-with-Query-Routing/actions/workflows/tests.yml)
+
 An AI assistant that answers business questions from two sources: company **documents** (policies, handbooks, guides) and a company **database** (orders, customers, refunds). A router decides which source a question needs, or both, and every answer shows its proof: a document citation or the exact SQL query that was run.
 
 The project includes a FastAPI backend and a React frontend for interactive use.
